@@ -18,6 +18,12 @@ class TicketRepository:
     
     def get(self, ticket_id: int) -> Ticket | None:
         return self._tickets.get(ticket_id)
+
+    def find_by_id(self, ticket_id: int) -> Ticket | None:
+        for ticket in self._tickets.values():
+            if ticket.id == ticket_id:
+                return ticket
+        return None
     
     def find_by_title(self, title: str) -> Ticket | None:
         for ticket in self._tickets.values():
