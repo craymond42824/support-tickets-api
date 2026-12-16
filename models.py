@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, Literal
+from pydantic import BaseModel, Field
 from datetime import datetime
 
 class TicketCreate(BaseModel):
