@@ -1,13 +1,13 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from routes import router
-from service import TicketNotFound, DuplicateTicket
+from service import TicketNotFound, DuplicateTicket, ValueError, ClosedTicket, DeleteOpenTicket, KeyReused
 
 
 app = FastAPI(title="Support Tickets API")
 app.include_router(router)                     
 
-ERROR_CODES = {TicketNotFound: 404, DuplicateTicket: 409}
+ERROR_CODES = {TicketNotFound: 404, DuplicateTicket: 409, ValueError: 422, ClosedTicket: 409, DeleteOpenTicket: 409, KeyReused: 422}
 
 def handle_service_error(request: Request, error: Exception):
     return JSONResponse(status_code=ERROR_CODES[type(error)],
