@@ -1,5 +1,5 @@
-from fastapi import APIRouter, status, idempotency_key, Header
-from typing import Annotated
+from fastapi import APIRouter, status, Header, Query
+from typing import Annotated, Literal
 from models import Ticket, TicketCreate
 from repository import TicketRepository
 from service import TicketService
@@ -13,8 +13,11 @@ def create_ticket(data: TicketCreate, service: ServiceDep, idempotency_key: Anno
     return service.create(data, idempotency_key)
 
 @router.get("", response_model=list[Ticket])
-def get_all_tickets(service: ServiceDep):
-    return service.list()
+def get_all_tickets(
+    service: ServiceDep,
+    ticket_status: Annotated[Literal["open", "closed"] | None, Query(alias="status"),] = None,
+    ):
+    return service.list(status=ticket_status)
 
 @router.get("/{ticket_id}", response_model=Ticket)
 def get_ticket(ticket_id: int, service: ServiceDep):
