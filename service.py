@@ -1,5 +1,6 @@
 from repository import TicketRepository
 from models import Ticket, TicketCreate
+from typing import Literal
 
 class TicketNotFound(Exception):
     pass
@@ -16,6 +17,9 @@ class DeleteOpenTicket(Exception):
 class KeyReused(Exception):
     pass
 
+class WrongDataType(Exception):
+    pass
+
 class TicketService:
     def __init__(self, repo: TicketRepository):
         self.repo = repo                       
@@ -28,11 +32,13 @@ class TicketService:
                     if first_data != data:
                         raise KeyReused("This key has already been used for a different body")
                     return first_ticket
-            if self.repo.find_by_title(data.title) is not None:
+            existing_ticket = self.repo.find_by_title(data.title)
+            if existing_ticket is not None and existing_ticket.status == "open":
                 raise DuplicateTicket("A ticket with this title already exists")
             if type(data) is not TicketCreate:
-                raise ValueError("Invalid data type. Expected TicketCreate.")
+                raise WrongDataType("Invalid data type. Expected TicketCreate.")
             ticket = self.repo.add(data)
+            
             if key is not None:
                 self.repo.save_key(key, data, ticket)
             return ticket
@@ -41,21 +47,25 @@ class TicketService:
         if ticket is None:
             raise TicketNotFound("Ticket not found")
         if type(ticket_id) is not int:
-            raise ValueError("Invalid ticket ID type. Expected int.")
+            raise WrongDataType("Invalid ticket ID type. Expected int.")
         return ticket
-    def list(self) -> list[Ticket]:
-        return self.repo.list_all()
+    
+    def list(self, status: Literal["open", "closed"] | None = None) -> list[Ticket]:
+        tickets = self.repo.list_all()
+        if status is not None:
+            return [t for t in tickets if t.status == status]
+        return tickets
     def replace(self, ticket_id: int, data: TicketCreate) -> Ticket:
         with self.repo.lock:
             existing_ticket = self.repo.find_by_id(ticket_id)
             if existing_ticket is None:
                 raise TicketNotFound("Ticket not found")
-            if self.repo.find_by_title(data.title).status == 'open' and existing_ticket.title == data.title:
+            if existing_ticket.status == 'open' and existing_ticket.title == data.title:
                 raise DuplicateTicket("A ticket with this title already exists")
-            if self.repo.find_by_title(data.title).status == 'closed':
+            if existing_ticket.status == 'closed':
                 raise ClosedTicket("Cannot replace a closed ticket")
             if type(ticket_id) is not int:
-                raise ValueError("Invalid ticket ID type. Expected int.")
+                raise WrongDataType("Invalid ticket ID type. Expected int.")
             return self.repo.replace(ticket_id, data)
     def close(self, ticket_id: int) -> Ticket:
         with self.repo.lock:
